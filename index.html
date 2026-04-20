@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>مقياس التميز الرقمي - صفاء المصري</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --rose: #e29587; --maroon: #800000; --gold: #D4AF37; }
+        body { font-family: 'Cairo', sans-serif; background: #fdfcfb; margin: 0; padding: 20px; color: #333; line-height: 1.6; }
+        .container { max-width: 850px; margin: auto; }
+        .card { background: white; padding: 35px; border-radius: 25px; border: 3px solid var(--rose); box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        h2 { color: var(--maroon); margin-bottom: 20px; }
+        .opt-btn { display: block; width: 100%; padding: 15px; margin: 10px 0; background: #fff; border: 2px solid #eee; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 13pt; font-family: 'Cairo'; transition: 0.3s; }
+        .opt-btn:hover { background: var(--rose); color: white; transform: scale(1.01); }
+        
+        /* قسم السجل - سيظهر في أسفل الصفحة ولن يختفي */
+        #admin-panel { display: none; margin-top: 50px; border-top: 5px double var(--maroon); padding-top: 30px; }
+        #pdf-content { background: white; padding: 20px; border-radius: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th { background: var(--maroon); color: var(--gold); padding: 12px; border: 1px solid #444; font-size: 11pt; }
+        td { border: 1px solid #ddd; padding: 12px; font-size: 10pt; text-align: right; vertical-align: top; }
+        
+        .admin-btn-trigger { font-size: 30pt; cursor: pointer; opacity: 0.3; margin-top: 40px; display: inline-block; }
+        .btn-action { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin: 5px; font-family: 'Cairo'; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card" id="main-card">
+        <h2 id="header-title">مدرسة الملك عبدالله الثاني للتميز</h2>
+        <div id="quiz-area">
+            <p>أدخلي بياناتكِ الرسمية للبدء بالمقياس</p>
+            <input type="text" id="sName" placeholder="الاسم الرباعي للطالبة..." style="width:85%; padding:15px; border-radius:10px; border:2px solid var(--rose); margin-bottom:10px; font-family:'Cairo';">
+            <select id="sClass" style="width:90%; padding:15px; border-radius:10px; border:2px solid var(--rose); font-family:'Cairo';">
+                <option value="">اختاري الشعبة...</option>
+                <option value="9/أ">9 / أ</option><option value="9/ب">9 / ب</option>
+                <option value="9/ج">9 / ج</option><option value="9/د">9 / د</option>
+            </select>
+            <br><br>
+            <button onclick="startQuiz()" style="padding:15px 50px; background:var(--maroon); color:white; border:none; border-radius:30px; cursor:pointer; font-weight:bold; font-size:14pt;">ابدئي المقياس 😍</button>
+        </div>
+    </div>
+
+    <div style="text-align: center;">
+        <div class="admin-btn-trigger" onclick="unlockAdmin()">🔒</div>
+    </div>
+
+    <div id="admin-panel">
+        <div id="pdf-content">
+            <div style="text-align: center; border-bottom: 3px solid var(--maroon); padding-bottom: 10px;">
+                <h1 style="color:var(--maroon); margin:0;">سجل نتائج مقياس القلق الرياضي</h1>
+                <p><b>الأخصائية:</b> صفاء المصري | <b>بإشراف:</b> د. دعاء بلعاوي | <b>القائدة:</b> أ. أمل السويطي</p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:15%">الطالبة</th>
+                        <th style="width:8%">الدرجة</th>
+                        <th style="width:32%">التشخيص التحليلي</th>
+                        <th style="width:45%">البرنامج الإثرائي المعتمد</th>
+                    </tr>
+                </thead>
+                <tbody id="results-table-body"></tbody>
+            </table>
+        </div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button onclick="saveAsPDF()" class="btn-action" style="background:var(--maroon);">تحميل السجل بصيغة PDF 📄</button>
+            <button onclick="resetData()" class="btn-action" style="background:#d9534f;">مسح السجل بالكامل</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let qIndex = 0; let userAnswers = [];
+    // الفقرات العشرين كاملة دون اختصار من دراسة الشمري
+    const surveyQuestions = [
+        {q: "أواجه صعوبة في فهم العلاقة بين القوانين الجبرية والرسومات الهندسية.", cat: "معرفي"},
+        {q: "أشعر بالتشتت وضياع التركيز عندما تتطلب المسألة أكثر من خطوة للحل.", cat: "معرفي"},
+        {q: "أخطائي في العمليات الحسابية البسيطة (ضرب، قسمة) تضيع عليّ علامات السؤال.", cat: "معرفي"},
+        {q: "أنسى القواعد والقوانين الأساسية التي درستها في السنوات السابقة ولا أستحضرها.", cat: "معرفي"},
+        {q: "أجد صعوبة كبيرة في تحويل الكلام اللفظي في المسألة إلى رموز ومعادلات.", cat: "معرفي"},
+        {q: "يتملكني الخوف والتوتر بمجرد معرفتي بوجود اختبار قصير (Quiz) في الرياضيات.", cat: "نفسي"},
+        {q: "أفقد تركيزي تماماً إذا رأيتُ رموزاً معقدة أو غريبة في بداية السؤال الرياضي.", cat: "نفسي"},
+        {q: "أخجل من سؤال المعلمة أمام زميلاتي عن فكرة لم أفهمها خوفاً من الانتقاد.", cat: "نفسي"},
+        {q: "أشعر أن وقت الحصة أو الامتحان ينتهي قبل أن أتمكن من تنظيم تفكيري للحل.", cat: "نفسي"},
+        {q: "أفضل دراسة أي مادة أخرى وتأجيل الرياضيات لآخر الوقت لشعوري بضيق منها.", cat: "نفسي"},
+        {q: "أشعر أن شرح الدروس سريع جداً ولا أتمكن من استيعاب كل التفاصيل الهامة.", cat: "تعليمي"},
+        {q: "أجد أن لغة الكتاب معقدة وأحتاج لأمثلة من واقع حياتي اليومية لأفهم بعمق.", cat: "تعليمي"},
+        {q: "أستوعب الدرس بشكل أفضل عندما تستخدم المعلمة فيديوهات أو وسائل بصرية.", cat: "تعليمي"},
+        {q: "أشعر بضغط كبير بسبب كثرة الدروس المطلوب إنجازها في وقت زمني قصير.", cat: "تعليمي"},
+        {q: "ألجأ لحفظ خطوات الحل بدلاً من فهمها لأضمن علامة النجاح فقط وتجاوز المادة.", cat: "تعليمي"},
+        {q: "لا تتوفر لدي بيئة هادئة أو مشجعة في المنزل تساعدني على حل الواجبات بتركيز.", cat: "بيئي"},
+        {q: "أشعر بضغط نفسي كبير من أهلي لأنهم يطلبون مني دائماً الحصول على العلامة الكاملة.", cat: "بيئي"},
+        {q: "لا أعرف مواطن خطئي في حلولي إلا بعد فوات الأوان وأحتاج لتصحيح فوري ومباشر.", cat: "بيئي"},
+        {q: "عدد الطالبات الكبير داخل الغرفة الصفية يقلل من فرصتي في الفهم والمناقشة.", cat: "بيئي"},
+        {q: "أرى أن مادة الرياضيات مادة جافة ومجردة ولا تناسب هواياتي وميولي الإبداعية.", cat: "بيئي"}
+    ];
+
+    function startQuiz() {
+        if(!document.getElementById('sName').value || !document.getElementById('sClass').value) return alert("الرجاء إدخال البيانات كاملة");
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const area = document.getElementById('quiz-area');
+        if(qIndex < surveyQuestions.length) {
+            area.innerHTML = `
+                <h3 style="color:var(--rose)">الفقرة ${qIndex+1} من 20</h3>
+                <p style="font-size:15pt; font-weight:bold; min-height:80px;">${surveyQuestions[qIndex].q}</p>
+                <button class="opt-btn" onclick="record(5)">أوافق بشدة</button>
+                <button class="opt-btn" onclick="record(4)">أوافق</button>
+                <button class="opt-btn" onclick="record(3)">محايد</button>
+                <button class="opt-btn" onclick="record(2)">أرفض</button>
+                <button class="opt-btn" onclick="record(1)">أرفض بشدة</button>`;
+        } else {
+            area.innerHTML = `<h2 style="color:green">تم حفظ إجابتكِ بنجاح 🌟</h2><p>شكراً لكِ، يمكنكِ الآن إغلاق الصفحة.</p><button onclick="location.reload()" style="padding:10px; border-radius:8px; cursor:pointer;">طالبة جديدة</button>`;
+            finalize();
+        }
+    }
+
+    function record(val) { userAnswers[qIndex] = val; qIndex++; renderQuestion(); }
+
+    function finalize() {
+        const name = document.getElementById('sName').value;
+        const cls = document.getElementById('sClass').value;
+        let total = userAnswers.reduce((a, b) => a + b, 0);
+        
+        let stats = {"معرفي":0, "نفسي":0, "تعليمي":0, "بيئي":0};
+        userAnswers.forEach((v, i) => stats[surveyQuestions[i].cat] += v);
+        let topCat = Object.keys(stats).reduce((a, b) => stats[a] > stats[b] ? a : b);
+
+        const logic = {
+            "معرفي": {d:"<b>فجوات معرفية تراكمية:</b> الطالبة تواجه صعوبة في تحويل المسائل اللفظية لرموز وفهم العلاقات الجبرية.", p:"<b>برنامج الجسور المعرفية:</b> تبسيط المسائل اللفظية واستخدام استراتيجية النمذجة الحسية لردم الفجوات."},
+            "نفسي": {d:"<b>قلق الأداء الرياضي:</b> سيطرة مشاعر التوتر والرهبة من الاختبارات مما يؤدي لتعطيل مهارات التفكير العليا.", p:"<b>برنامج ثقتي بذكائي:</b> تدريبات الاسترخاء، تقنيات خفض القلق، وتعزيز التقدير الذاتي الأكاديمي."},
+            "تعليمي": {d:"<b>عدم مواءمة البيئة التعليمية:</b> نمط الطالبة الإبداعي يتطلب وسائل بصرية وتطبيقات واقعية تفتقر إليها المادة الجافة.", p:"<b>برنامج سيمفونية الرياضيات:</b> دمج الفنون والخرائط الذهنية الملونة والوسائل البصرية في تعلم القوانين."},
+            "بيئي": {d:"<b>مشتتات وضغوط خارجية:</b> تأثر الطالبة ببيئة المنزل أو الصف المزدحم، مع ضغط خارجي للحصول على العلامة الكاملة.", p:"<b>برنامج واحة الهدوء:</b> توفير بيئة صفية محفزة، إرشاد الأهل لخفض التوقعات الضاغطة، والتعزيز الفوري."}
+        };
+
+        let currentDB = JSON.parse(localStorage.getItem('safaa_master_db') || '[]');
+        currentDB.push({ name, cls, total, diag: logic[topCat].d, prog: logic[topCat].p });
+        localStorage.setItem('safaa_master_db', JSON.stringify(currentDB));
+    }
+
+    function unlockAdmin() {
+        let pass = prompt("الرمز السري للمعلمة صفاء:");
+        if(pass === "2026") {
+            document.getElementById('admin-panel').style.display = 'block';
+            loadTable();
+            window.scrollTo({ top: document.getElementById('admin-panel').offsetTop, behavior: 'smooth' });
+        }
+    }
+
+    function loadTable() {
+        let db = JSON.parse(localStorage.getItem('safaa_master_db') || '[]');
+        document.getElementById('results-table-body').innerHTML = db.reverse().map(r => `
+            <tr>
+                <td><b>${r.name}</b><br>${r.cls}</td>
+                <td style="font-weight:bold; color:var(--maroon); text-align:center;">${r.total}</td>
+                <td>${r.diag}</td>
+                <td style="background:#fdfcfb;">${r.prog}</td>
+            </tr>`).join('');
+    }
+
+    function saveAsPDF() {
+        const el = document.getElementById('pdf-content');
+        html2pdf().set({
+            margin: 0.3,
+            filename: 'سجل_التشخيص_صفاء_المصري.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+        }).from(el).save();
+    }
+
+    function resetData() {
+        if(confirm("هل تريدين مسح كافة النتائج؟")) {
+            localStorage.removeItem('safaa_master_db');
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
